@@ -52,6 +52,7 @@
     }
   </style>
   <meta name="theme-color" content="#0B5D3B" />
+  <meta name="chat-api-endpoint" content="/.netlify/functions/chat" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-512.png" />
 </head>
@@ -1947,7 +1948,7 @@
             m.role === "user"
               ? "bg-[#0B5D3B] text-white rounded-br-sm"
               : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm"
-          }">${escapeHtml(m.text)}</div>
+          }">${m.loading ? '<span class="inline-flex items-center gap-1"><span class="animate-pulse">Thinking</span><span class="animate-bounce">...</span></span>' : escapeHtml(m.text)}</div>
         </div>
       `).join("");
       box.scrollTop = box.scrollHeight;
@@ -1982,11 +1983,51 @@
       return "Good question! In this prototype, BataiAI answers guidance queries on stolen phones/IMEI, masked documents, RRB numbers, the Tip-Off Vault, and ZRP stations. For live emergencies, always call 995 / 112 immediately.";
     }
 
-    function sendAiPrompt(text) {
+    async function sendAiPrompt(text) {
       const clean = text.trim();
       if (!clean) return;
       state.aiMsgs.push({ role: "user", text: clean });
-      state.aiMsgs.push({ role: "ai", text: getAiReply(clean) });
+      state.aiMsgs.push({ role: "ai", text: "", loading: true });
+      renderAiMessages();
+
+      const endpoint = document.querySelector('meta[name="chat-api-endpoint"]')?.content;
+      try {
+        if (!endpoint) throw new Error("Chat API endpoint is not configured");
+
+        const history = state.aiMsgs
+          .filter(m => !m.loading)
+          .slice(-12)
+          .map(m => ({
+            role: m.role === "ai" ? "assistant" : "user",
+            content: m.text
+          }));
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: history,
+            language: state.lang
+          })
+        });
+
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.error || `Chat service returned ${response.status}`);
+        }
+
+        const data = await response.json();
+        const reply = data.message?.trim();
+        if (!reply) throw new Error("Chat service returned an empty response");
+
+        state.aiMsgs[state.aiMsgs.length - 1] = { role: "ai", text: reply };
+      } catch (error) {
+        console.warn("BataiAI using local fallback:", error);
+        state.aiMsgs[state.aiMsgs.length - 1] = {
+          role: "ai",
+          text: `${getAiReply(clean)}`
+        };
+      }
       renderAiMessages();
     }
 

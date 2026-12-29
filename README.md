@@ -27,6 +27,20 @@ Open `http://localhost:8080/index.html`.
 
 No build step or package installation is required.
 
+## ChatGPT integration
+
+The BataiAI chat uses a server-side OpenAI endpoint. Browser-side API keys are
+not supported because they would be publicly visible.
+
+1. Deploy with Netlify.
+2. In Netlify, set `OPENAI_API_KEY` to an OpenAI API key.
+3. Optionally set `OPENAI_MODEL` (default: `gpt-4o-mini`).
+4. Redeploy the site.
+
+The endpoint is `/.netlify/functions/chat`. If it is unavailable or not
+configured, BataiAI keeps working with its built-in local safety guidance
+fallback.
+
 ## Deploy
 
 For GitHub Pages, enable Pages in the repository settings and configure the

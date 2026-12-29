@@ -25,3 +25,15 @@ Everything in this folder is **already wired as an installable PWA** (`manifest.
 
 **WhatsApp Desk:** +263 719 244 155
 **WhatsApp Community:** https://chat.whatsapp.com/FgzruoBeN3YA3UGXkz2DEv
+
+## Optional ChatGPT Integration
+
+For the BataiAI assistant to use OpenAI instead of local demo answers:
+
+1. Deploy the repository with Netlify.
+2. Add `OPENAI_API_KEY` in **Site configuration -> Environment variables**.
+3. Optionally add `OPENAI_MODEL` (`gpt-4o-mini` is used by default).
+4. Redeploy the site.
+
+Never place the API key in `index.html`, a `supabase_config.js` file, or another
+browser-loaded file. The repository's Netlify function keeps it server-side.
