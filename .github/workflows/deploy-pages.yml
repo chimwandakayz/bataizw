@@ -10,6 +10,10 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
 jobs:
   deploy:
     environment:
@@ -17,27 +21,36 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
- - name: Checkout
+      - name: Checkout
         uses: actions/checkout@v4
 
- - name: Setup Pages
-        uses: actions/configure-pages@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
- - name: Stage static files
+      - name: Stage PWA files
         run: |
           mkdir -p _site
-          cp index.html _site/ 2>/dev/null || true
-          cp manifest.json _site/ 2>/dev/null || true
-          cp sw.js _site/ 2>/dev/null || true
-          cp icon-512.png _site/ 2>/dev/null || true
-          [ -d assets ] && cp -r assets _site/ || true
-          [ -f supabase_config.js ] && cp supabase_config.js _site/ || true
+          cp index.html _site/
+          cp manifest.json _site/
+          cp sw.js _site/
+          cp icon-512.png _site/
+          cp supabase_config.example.js _site/
+          [ -d assets ] && cp -r assets _site/
+          touch _site/.nojekyll
+          echo "Verifying required files..."
+          for f in index.html manifest.json sw.js icon-512.png supabase_config.example.js; do
+            if [ ! -f "_site/$f" ]; then
+              echo "ERROR: Required file $f is missing"
+              exit 1
+            fi
+          done
+          echo "All required files present."
 
- - name: Upload artifact
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'
 
- - name: Deploy to GitHub Pages
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
