@@ -1,0 +1,18 @@
+{
+  "name": "BataiZW — Community Safety & Recovery",
+  "short_name": "BataiZW",
+  "description": "Independent Zimbabwean community safety, recovery & offline ZRP directory platform (English, ChiShona, IsiNdebele).",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B5D3B",
+  "theme_color": "#0B5D3B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
