@@ -21,32 +21,38 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+ - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Setup Pages
+ - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
-      - name: Stage PWA files
+ - name: Stage PWA files
         run: |
+          set -euo pipefail
           mkdir -p _site
           cp index.html _site/
           cp manifest.json _site/
           cp sw.js _site/
           cp icon-512.png _site/
           cp supabase_config.example.js _site/
-          [ -d assets ] && cp -r assets _site/
+          if [ -d assets ]; then cp -r assets _site/; fi
           touch _site/.nojekyll
           echo "Verifying required files..."
           for f in index.html manifest.json sw.js icon-512.png supabase_config.example.js; do
-            if [ ! -f "_site/$f" ]; then
-              echo "ERROR: Required file $f is missing"
+            if [ ! -s "_site/$f" ]; then
+              echo "ERROR: Required file $f is missing or empty"
               exit 1
             fi
           done
           echo "All required files present."
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+ - name: Create artifact tarball
+        run: tar --dereference --hard-dereference --directory _site -cvf "$RUNNER_TEMP/artifact.tar" .
+ - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          path: '_site'
-      - name: Deploy to GitHub Pages
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+ - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
