@@ -11,9 +11,7 @@ your local emergency service.
 
 ## Project status
 
-The current repository is a static PWA prototype. Authentication, payments,
-WhatsApp OTP, data persistence, moderation, and Supabase integration are not
-production-ready until explicitly configured and reviewed.
+The current repository is a static PWA prototype. Supabase Auth is integrated for email/password, SMS phone OTP, and configured OAuth providers. Authentication requires project configuration and the SQL hardening migration below. Payments, WhatsApp Business OTP, data persistence, and moderation still require separate production implementation and review.
 
 ## Run locally
 
@@ -59,8 +57,11 @@ The Supabase integration is optional for the prototype.
 1. Create a Supabase project.
 2. Run `bataizw_schema.sql` in the Supabase SQL Editor.
 3. Copy `supabase_config.example.js` to `supabase_config.js`.
-4. Replace the placeholder URL and publishable/anonymous key.
-5. Review and test every Row-Level Security policy before storing real data.
+4. Copy `supabase_config.example.js` to `supabase_config.js` and replace the placeholder URL and publishable/anonymous key. The publishable key is intended for browser use; never use a service-role key.
+5. Run `supabase_auth_hardening.sql` after the base schema in the Supabase SQL Editor.
+6. In Supabase Auth, configure allowed site and redirect URLs, email confirmation, password policy, SMS provider and phone templates. Enable only OAuth providers you have configured.
+7. Deploy `supabase_config.js` with the site. Keep it out of public source control if you prefer; it contains only the public publishable key.
+8. Review and test every Row-Level Security policy before storing real data.
 
 Never commit a Supabase service-role key or other secret. The publishable key is
 safe for browser use only when RLS and access policies are correctly enforced.
