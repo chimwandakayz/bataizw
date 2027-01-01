@@ -6,6 +6,7 @@
   <title>BataiZW — Zimbabwe Community Safety &amp; Recovery</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     :root {
@@ -771,7 +772,7 @@
           </div>
           <div>
             <h2 id="authModalTitle" class="font-extrabold text-sm leading-tight">Sign In to BataiZW</h2>
-            <p class="text-[11px] text-emerald-100">Preview sign-in · Anonymous emergency stays open</p>
+            <p class="text-[11px] text-emerald-100">Secure account · Guest emergency access remains open</p>
           </div>
         </div>
         <button id="closeAuthModal" class="p-1 hover:bg-white/15 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -780,7 +781,7 @@
       <!-- Signed-out view -->
       <div id="authSignedOutView" class="p-4 space-y-3.5 overflow-y-auto text-xs">
         <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-2 text-[11px]">
-          <strong>Prototype note:</strong> Real OAuth/OTP requires backend keys. Clicking a method below simulates a local session so you can test the UX.
+          <strong>Secure sign-in:</strong> Email/password, phone SMS OTP and configured social providers use Supabase Auth. Guest access remains available for emergency information.
         </div>
 
         <!-- Mode Switcher: Sign In vs Create Private Account -->
@@ -801,15 +802,16 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Password</label>
-            <input id="privPassInput" type="password" required minlength="4" placeholder="Create a password (demo)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
+            <input id="privPassInput" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Confirm Password</label>
-            <input id="privPassConfirm" type="password" required minlength="4" placeholder="Repeat password" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
+            <input id="privPassConfirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Repeat password" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
           </div>
-          <div id="privSignupError" class="hidden text-[11px] font-semibold text-[#B91C1C]"></div>
+          <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Email for secure account access</label><input id="privEmailInput" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" /></div>
+          <div id="privSignupError" role="alert" class="hidden text-[11px] font-semibold text-[#B91C1C]"></div>
           <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0B5D3B] hover:bg-[#074129] text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
-            <i data-lucide="shield-plus" class="w-4 h-4"></i> Create Account &amp; Get Recovery Code
+            <i data-lucide="shield-plus" class="w-4 h-4"></i> Create Secure Account
           </button>
         </form>
 
@@ -821,27 +823,29 @@
           <div class="font-bold text-slate-800 flex items-center gap-1.5">
             <i data-lucide="mail" class="w-3.5 h-3.5 text-[#0B5D3B]"></i> Continue with Email
           </div>
-          <input id="authEmailInput" type="email" required placeholder="you@example.com" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
-          <input id="authPassInput" type="password" required placeholder="Password (demo — any text)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
+          <input id="authEmailInput" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
+          <input id="authPassInput" type="password" required minlength="8" autocomplete="current-password" placeholder="Password (at least 8 characters)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]/30" />
           <button type="submit" class="w-full py-2 rounded-xl bg-[#0B5D3B] hover:bg-[#074129] text-white font-bold text-xs transition">Sign In with Email</button>
+          <button id="forgotPasswordBtn" type="button" class="w-full text-[11px] font-semibold text-[#0B5D3B] underline">Forgot password?</button>
+          <p id="emailAuthMessage" role="status" aria-live="polite" class="hidden text-[11px] rounded-lg p-2"></p>
         </form>
 
         <!-- WhatsApp OTP Preview -->
         <div class="space-y-2 border border-emerald-200 rounded-2xl p-3 bg-emerald-50/60">
           <div class="flex items-center justify-between">
             <div class="font-bold text-emerald-950 flex items-center gap-1.5">
-              <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-700"></i> WhatsApp OTP Login
+              <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-700"></i> Phone OTP Login (SMS)
             </div>
-            <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">Via Business API</span>
+            <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">Via Supabase Auth</span>
           </div>
           <form id="waOtpForm" class="flex gap-2">
-            <input id="waPhoneInput" type="tel" required placeholder="+263 77 123 4567" class="flex-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-mono" />
+            <input id="waPhoneInput" type="tel" required autocomplete="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567" class="flex-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-mono" />
             <button type="submit" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Send Code</button>
           </form>
           <div id="waOtpVerifyBox" class="hidden space-y-2 pt-1">
-            <div class="text-[11px] text-emerald-900">Demo OTP code: <span id="waDemoOtpCode" class="font-mono font-extrabold bg-white px-1.5 py-0.5 rounded border border-emerald-200"></span></div>
+            <div class="text-[11px] text-emerald-900">Enter the one-time code sent to your phone.</div>
             <div class="flex gap-2">
-              <input id="waOtpInput" type="text" maxlength="6" placeholder="Enter 6-digit code" class="flex-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-mono" />
+              <input id="waOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="Enter 6-digit code" class="flex-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-mono" />
               <button id="verifyWaOtpBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#0B5D3B] text-white font-bold text-xs">Verify</button>
             </div>
           </div>
@@ -859,8 +863,8 @@
           <button data-social-provider="Facebook" class="social-login-btn py-2.5 px-3 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
             <i data-lucide="facebook" class="w-4 h-4"></i> Facebook
           </button>
-          <button data-social-provider="Telegram" class="social-login-btn py-2.5 px-3 rounded-xl bg-[#229ED9] hover:bg-[#1C8CC2] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="send" class="w-4 h-4"></i> Telegram
+          <button data-social-provider="Google" class="social-login-btn py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="mail" class="w-4 h-4"></i> Google
           </button>
           <button data-social-provider="X" class="social-login-btn py-2.5 px-3 rounded-xl bg-[#0F172A] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
             <span class="font-extrabold text-sm leading-none">𝕏</span> X
@@ -2373,154 +2377,7 @@ Call 995 / 112 immediately.`;
       showToast("Early access request saved (demo)");
     });
 
-    // =========================================================================
-    // AUTHENTICATION / SIGN IN (EMAIL, WHATSAPP OTP, FACEBOOK, TELEGRAM, X)
-    // =========================================================================
-    let currentUser = null;
-    let pendingWaOtp = null;
-    let pendingWaPhone = "";
-
-    function renderAuthState() {
-      const label = document.getElementById("authHeaderLabel");
-      const title = document.getElementById("authModalTitle");
-      const outView = document.getElementById("authSignedOutView");
-      const inView = document.getElementById("authSignedInView");
-
-      if (!currentUser) {
-        label.textContent = "Sign In";
-        title.textContent = "Sign In to BataiZW";
-        outView.classList.remove("hidden");
-        inView.classList.add("hidden");
-        return;
-      }
-
-      const shortName = currentUser.name.split(" ")[0].slice(0, 10);
-      label.textContent = shortName;
-      title.textContent = "Your BataiZW Account";
-      outView.classList.add("hidden");
-      inView.classList.remove("hidden");
-      document.getElementById("authAvatarCircle").textContent = currentUser.name.slice(0, 2).toUpperCase();
-      document.getElementById("authUserName").textContent = currentUser.name;
-      document.getElementById("authUserSub").textContent = currentUser.identifier;
-      document.getElementById("authProviderBadge").textContent = `Signed in via ${currentUser.provider} (Demo)`;
-      const recBox = document.getElementById("authRecoveryBox");
-      if (currentUser.recoveryCode) {
-        document.getElementById("authRecoveryCode").textContent = currentUser.recoveryCode;
-        recBox.classList.remove("hidden");
-      } else {
-        recBox.classList.add("hidden");
-      }
-    }
-
-    function signInDemo(provider, name, identifier, recoveryCode = null) {
-      currentUser = { provider, name, identifier, recoveryCode };
-      renderAuthState();
-      showToast(`Signed in via ${provider} (demo)`);
-      document.getElementById("authModal").classList.add("hidden");
-    }
-
-    document.getElementById("openAuthHeaderBtn").addEventListener("click", () => {
-      renderAuthState();
-      document.getElementById("authModal").classList.remove("hidden");
-      lucide.createIcons();
-    });
-    document.getElementById("closeAuthModal").addEventListener("click", () => {
-      document.getElementById("authModal").classList.add("hidden");
-    });
-
-    document.getElementById("emailLoginForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const email = document.getElementById("authEmailInput").value.trim();
-      const name = email.split("@")[0].replace(/[._-]/g, " ");
-      signInDemo("Email", name.charAt(0).toUpperCase() + name.slice(1), email);
-      e.target.reset();
-    });
-
-    document.getElementById("waOtpForm").addEventListener("submit", e => {
-      e.preventDefault();
-      pendingWaPhone = document.getElementById("waPhoneInput").value.trim();
-      pendingWaOtp = String(Math.floor(100000 + Math.random() * 900000));
-      document.getElementById("waDemoOtpCode").textContent = pendingWaOtp;
-      document.getElementById("waOtpVerifyBox").classList.remove("hidden");
-      showToast("Demo WhatsApp code generated");
-    });
-
-    document.getElementById("verifyWaOtpBtn").addEventListener("click", () => {
-      const entered = document.getElementById("waOtpInput").value.trim();
-      if (!pendingWaOtp || entered !== pendingWaOtp) {
-        showToast("Enter the 6-digit demo code shown above");
-        return;
-      }
-      signInDemo("WhatsApp", "WhatsApp User", pendingWaPhone);
-      pendingWaOtp = null;
-      document.getElementById("waOtpVerifyBox").classList.add("hidden");
-      document.getElementById("waOtpForm").reset();
-      document.getElementById("waOtpInput").value = "";
-    });
-
-    document.querySelectorAll(".social-login-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const provider = btn.dataset.socialProvider;
-        const handles = {
-          Facebook: "fb.demo.user",
-          Telegram: "@bataizw_demo",
-          X: "@bataizw_member"
-        };
-        signInDemo(provider, `${provider} Member`, handles[provider] || "demo");
-      });
-    });
-
-    document.getElementById("continueGuestBtn").addEventListener("click", () => {
-      document.getElementById("authModal").classList.add("hidden");
-      showToast("Continuing as guest (anonymous mode)");
-    });
-
-    document.getElementById("signOutBtn").addEventListener("click", () => {
-      currentUser = null;
-      renderAuthState();
-      showToast("Signed out of demo session");
-    });
-
-    document.getElementById("authTabSignIn").addEventListener("click", () => {
-      document.getElementById("authProvidersWrap").classList.remove("hidden");
-      document.getElementById("privateSignupForm").classList.add("hidden");
-      document.getElementById("authTabSignIn").className = "py-1.5 text-[11px] font-bold rounded-lg bg-white text-[#0B5D3B] shadow-sm transition";
-      document.getElementById("authTabCreate").className = "py-1.5 text-[11px] font-bold rounded-lg text-slate-600 transition";
-    });
-    document.getElementById("authTabCreate").addEventListener("click", () => {
-      document.getElementById("authProvidersWrap").classList.add("hidden");
-      document.getElementById("privateSignupForm").classList.remove("hidden");
-      document.getElementById("authTabCreate").className = "py-1.5 text-[11px] font-bold rounded-lg bg-white text-[#0B5D3B] shadow-sm transition";
-      document.getElementById("authTabSignIn").className = "py-1.5 text-[11px] font-bold rounded-lg text-slate-600 transition";
-      lucide.createIcons();
-    });
-
-    document.getElementById("privateSignupForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const user = document.getElementById("privUsernameInput").value.trim();
-      const p1 = document.getElementById("privPassInput").value;
-      const p2 = document.getElementById("privPassConfirm").value;
-      const err = document.getElementById("privSignupError");
-      if (p1 !== p2) {
-        err.textContent = "Passwords do not match.";
-        err.classList.remove("hidden");
-        return;
-      }
-      err.classList.add("hidden");
-      const rseg = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-      const code = `BZW-${rseg()}-${rseg()}`;
-      currentUser = { provider: "Private BataiZW Account", name: user, identifier: `@${user} • No email/phone stored`, recoveryCode: code };
-      renderAuthState();
-      e.target.reset();
-      showToast("Private account created! Save your recovery code.");
-      // Keep modal open so user sees and can copy their recovery code immediately
-      document.getElementById("authModal").classList.remove("hidden");
-      lucide.createIcons();
-    });
-
-    document.getElementById("copyRecoveryCodeBtn").addEventListener("click", () => {
-      copyText(document.getElementById("authRecoveryCode").textContent);
-    });
+    // Authentication is handled by auth.js using Supabase Auth.
 
     // =========================================================================
     // FOUNDER PROFILE & FIELD POLICING CHECKLIST
@@ -3071,6 +2928,8 @@ GROUP RULES:
     switchTab("home");
     lucide.createIcons();
   </script>
+  <script src="supabase_config.js"></script>
+  <script src="auth.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {
